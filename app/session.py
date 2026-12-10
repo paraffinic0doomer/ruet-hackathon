@@ -24,7 +24,7 @@ from .compiler import CompileError, CompiledRuleset, compile_ruleset, default_on
 from .engine import facts_read, run_rules
 from .features import HistItem, lookup_fact
 from .util import MISSING, epoch, get_path, parse_ts
-from .validation import MONEY_IN, MONEY_OUT
+from .validation import MONEY_IN, MONEY_OUT, documented
 
 log = logging.getLogger("nw.session")
 
@@ -225,7 +225,7 @@ class Session:
         ev = p.ev
         typ = ev["type"]
         ts_dt = parse_ts(ev["ts"])
-        item = HistItem(ev["seq"], typ, epoch(ts_dt), ev)
+        item = HistItem(ev["seq"], typ, epoch(ts_dt), documented(ev))   # extra fields are ignored (§7.2)
 
         if typ in ("SESSION_START", "RULES_UPDATE"):
             task = p.compile_task

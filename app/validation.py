@@ -63,6 +63,35 @@ TYPE_FIELDS: dict[str, dict] = {
 OPTIONAL_STR = {"MFS_CASHOUT": ["memo"], "TRANSFER": ["memo"]}
 
 
+ENVELOPE = ("session_id", "seq", "type", "ts", "received_at")
+
+
+def _documented(value, spec):
+    if spec == "customer":
+        spec = ("obj", CUSTOMER_SPEC)
+    if isinstance(spec, tuple) and spec[0] == "obj" and isinstance(value, dict):
+        return {k: _documented(value[k], s) for k, s in spec[1].items() if k in value}
+    return value
+
+
+def documented(ev: dict) -> dict:
+    """A copy of a valid event holding only the fields the spec defines for its type, at every level.
+
+    "Fields that are not listed in this document may appear on any event. Ignore them." (Problem Statement
+    §7.2). Rules and features read this copy, so an extra field can never act as data, even one that is named
+    like a field of another event type (a geo on a CARD_TXN, an amount on a LOGIN, a card_id on a TRANSFER).
+    For an event without extra fields the copy equals the event."""
+    typ = ev.get("type")
+    out = {k: ev[k] for k in ENVELOPE if k in ev}
+    for k, s in TYPE_FIELDS.get(typ, {}).items():
+        if k in ev:
+            out[k] = _documented(ev[k], s)
+    for k in OPTIONAL_STR.get(typ, []):
+        if k in ev:
+            out[k] = ev[k]
+    return out
+
+
 class Invalid(Exception):
     def __init__(self, code: str, status: int = 400):
         self.code = code
