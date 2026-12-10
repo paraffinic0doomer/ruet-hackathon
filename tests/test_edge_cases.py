@@ -125,7 +125,7 @@ def test_combination_stop_priority_and_facts(client):
         st, b = await post(client, transfer(s, 2, 1, 6000))
         assert b["matched_rules"] == ["A", "B", "C"]
         assert b["decision"] == "DECLINE"
-        assert b["reason_codes"] == ["ACCOUNT_TAKEOVER", "MULE_ACTIVITY"]   # NONE dropped next to families
+        assert b["reason_codes"] == ["ACCOUNT_TAKEOVER"]   # only the winning (DECLINE) rules' reasons
         assert b["actions"] == [{"type": "FREEZE", "account_id": "A-1"}]
         assert b["balance_after"] == 100000
         # disabled rule's facts and event.* are never echoed
@@ -387,3 +387,35 @@ def test_text_outcome_and_checker():
           "reason": "CARD_TESTING", "freeze": True, "stop": True}
     assert check(t2, ok) == []
     assert check(t2, dict(ok, when={"fact": "f.card_30m", "op": "gte", "value": 3}))   # wrong window
+
+
+# ------------------------------------------------- organizer clarification: winning rules' reasons
+def test_reasons_only_from_winning_decision(client):
+    async def go():
+        s = sid()
+        h = rule("EW hold >= 100", {"fact": "event.amount", "op": "gte", "value": 100}, "HOLD", "MULE_ACTIVITY")
+        d1 = rule("EW decline >= 500", {"fact": "event.amount", "op": "gte", "value": 500}, "DECLINE", "CARD_TESTING")
+        a = rule("EW approve all", {"fact": "txn.hour", "op": "gte", "value": 0}, "APPROVE", "NONE")
+        d2 = rule("EW decline >= 900", {"fact": "event.amount", "op": "gte", "value": 900}, "DECLINE",
+                  "ACCOUNT_TAKEOVER")
+        d3 = rule("EW decline >= 901", {"fact": "event.amount", "op": "gte", "value": 901}, "DECLINE", "CARD_TESTING")
+        await post(client, start(s, [h, d1, a, d2, d3]))
+        st, b = await post(client, transfer(s, 2, 1, 950))
+        assert b["matched_rules"] == ["R-0", "R-1", "R-2", "R-3", "R-4"]
+        assert (b["decision"], b["reason_codes"]) == ("DECLINE", ["CARD_TESTING", "ACCOUNT_TAKEOVER"])
+        st, b = await post(client, transfer(s, 3, 2, 150))           # HOLD beats APPROVE: NONE not listed
+        assert (b["decision"], b["reason_codes"], b["matched_rules"]) == ("HOLD", ["MULE_ACTIVITY"], ["R-0", "R-2"])
+        st, b = await post(client, transfer(s, 4, 3, 50))            # only the APPROVE rule: its NONE
+        assert (b["decision"], b["reason_codes"], b["matched_rules"]) == ("APPROVE", ["NONE"], ["R-2"])
+    run(go())
+
+
+def test_received_before_ts_is_invalid(client):
+    async def go():
+        s = sid()
+        await post(client, start(s))
+        st, b = await post(client, dict(transfer(s, 2, 5, 100), received_at=ts(4, 59)))
+        assert (st, b) == (400, {"error": "INVALID_FIELD"})
+        st, b = await post(client, dict(transfer(s, 2, 5, 100), received_at=ts(5)))   # equal is fine
+        assert st == 200 and b["decision"] == "APPROVE"
+    run(go())

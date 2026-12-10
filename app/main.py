@@ -5,6 +5,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -19,7 +20,7 @@ logging.basicConfig(level=os.environ.get("NW_LOG", "INFO"),
 log = logging.getLogger("nw")
 
 store = Store()
-SAFETY_S = float(os.environ.get("NW_SAFETY_TIMEOUT", "7.7"))
+SAFETY_S = float(os.environ.get("NW_SAFETY_TIMEOUT", "7.2"))
 
 
 async def _sweeper():
@@ -48,6 +49,26 @@ async def lifespan(_app):
 app = FastAPI(title="Night Watch", version="2.0", lifespan=lifespan)
 
 
+class _NormalisePath:
+    """Serve /decide/, //decide and /health/ like /decide and /health (no 307 redirect)."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http":
+            path = scope.get("path", "")
+            clean = re.sub(r"/{2,}", "/", path)
+            if len(clean) > 1:
+                clean = clean.rstrip("/")
+            if clean != path:
+                scope = dict(scope, path=clean, raw_path=clean.encode())
+        await self.inner(scope, receive, send)
+
+
+app.add_middleware(_NormalisePath)
+
+
 def err(status: int, code: str) -> JSONResponse:
     return JSONResponse({"error": code}, status_code=status)
 
@@ -68,7 +89,7 @@ async def health():
 
 @app.get("/")
 async def root():
-    return {"service": "night-watch", "sessions": len(store.sessions)}
+    return {"service": "night-watch"}
 
 
 @app.post("/decide")
@@ -103,4 +124,7 @@ async def decide(request: Request):
     except asyncio.TimeoutError:  # should not happen: the pipeline is deadline-aware
         log.error("[%s] seq %s exceeded the safety timeout", sid, seq)
         status, body = 200, ack()
+        if typ in MONEY:  # keep the money-event shape: approve, nothing to report
+            body.update(decision="APPROVE", facts={}, balance_after=sess.accounts.get(ev["account_id"], 0),
+                        explanation="Approved: the decision could not be completed in time.")
     return JSONResponse(body, status_code=status)

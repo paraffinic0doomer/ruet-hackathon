@@ -83,8 +83,12 @@ flowchart TB
 ## The life of one event
 
 Events of one night can arrive in any order. Each night keeps a small waiting room and processes events strictly
-in sequence order. If an event is missing, the night waits for it for `gap_timeout_ms` (1.5 seconds), then gives
-it up and moves on. A copy that shows up later is rejected as stale.
+in sequence order. If an event is missing, the night waits for it for `gap_timeout_ms` (1.5 seconds) plus a
+2 second network tolerance, then gives it up and moves on. A copy that shows up later is rejected as stale.
+
+The tolerance is safe because the spec promises that the events of one wave are sent within 100 ms of each other,
+and that a late copy of a dropped event arrives at least 4 seconds after its slot was given up. So the extra wait
+never lets a real late copy in, but it does save an on-time event whose request the network delayed.
 
 ```mermaid
 sequenceDiagram
@@ -102,7 +106,7 @@ sequenceDiagram
     N-->>G: same answer as the first time
     Note over N,Q: seq 5 never arrives
     G->>N: seq 6 arrives
-    N->>Q: wait up to 1.5 s for seq 5, then give it up
+    N->>Q: wait up to 1.5 s + 2 s tolerance for seq 5, then give it up
     N-->>G: answer for 6
     G->>N: seq 5 arrives late
     N-->>G: 409 STALE_SEQ
@@ -153,7 +157,7 @@ flowchart TD
     T["Rule text in English"] --> C{"Seen this exact text before?"}
     C -->|"yes"| DONE["Use the cached rule"]
     C -->|"no"| P["Ask Claude Opus 5.5"]
-    P --> W{"Answer within 5 seconds?"}
+    P --> W{"Answer within 4 seconds?"}
     W -->|"no"| H["Also ask Claude Haiku 5.5"]
     W -->|"yes"| V
     H --> V["Check the answer against the text"]
@@ -196,12 +200,13 @@ hold, freeze and decision is ordinary Python and gives the same answer every tim
 | Claude Sonnet 5.5 | 17 of 18 (same decisions) | about 1.1 s | not measured |
 | Claude Haiku 5.5 | 17 of 18 (same decisions) | about 1.0 s | about 4.8 s |
 
-Opus is the most accurate, so it goes first. If it has not answered within 5 seconds, Haiku is asked too and the
+Opus is the most accurate, so it goes first. If it has not answered within 4 seconds, Haiku is asked too and the
 first answer that passes the checks wins. The service also warms up both models when it starts, which removes a
 cold start of about 6 seconds from the first night.
 
-**Combining rules.** When several rules match, the strictest decision wins (DECLINE, then HOLD, then APPROVE), and
-the reasons are listed in the order the rules were checked.
+**Combining rules.** As the organizers clarified: when several rules match, the strictest decision wins (DECLINE,
+then HOLD, then APPROVE), and `reason_codes` lists only the reasons of the matched rules that gave that winning
+decision, in the order they were checked. `matched_rules` still lists every rule that matched.
 
 ---
 
@@ -218,7 +223,7 @@ the reasons are listed in the order the rules were checked.
 * A body that is not a JSON object, not valid UTF-8, or uses `NaN` gets `MALFORMED_JSON`.
 * A field set to `null` counts as missing.
 * Amounts must be positive whole numbers: `0`, `10.5`, `"10"` and `true` are all invalid.
-* Timestamps must be real dates in Bangladesh time (`+06:00`).
+* Timestamps must be real dates in Bangladesh time (`+06:00`), and `received_at` can never be earlier than `ts`.
 * The optional memo may be absent or null, and unknown extra fields are ignored.
 
 **Facts and features**
@@ -274,10 +279,11 @@ All settings are environment variables, usually placed in `.env`.
 | `ANTHROPIC_API_KEY` | none | Key for the Claude API |
 | `NW_MODEL` | `claude-opus-5-5` | Main translation model |
 | `NW_HEDGE_MODEL` | `claude-haiku-5-5` | Backup model, empty to turn off |
-| `NW_HEDGE_AFTER` | `5.0` | Seconds before the backup model is asked |
+| `NW_HEDGE_AFTER` | `4.0` | Seconds before the backup model is asked |
 | `NW_EFFORT` | `low` | How long the model thinks |
-| `NW_START_WAIT` | `6.0` | Longest a night's first reply waits for its rules to compile |
-| `NW_REQUEST_BUDGET` | `7.0` | Every reply is sent within this many seconds |
+| `NW_START_WAIT` | `5.5` | Longest a night's first reply waits for its rules to compile |
+| `NW_REQUEST_BUDGET` | `6.5` | Every reply is sent within this many seconds |
+| `NW_GAP_SLACK` | `2.0` | Network tolerance in seconds added to `gap_timeout_ms` |
 | `NW_COMBINE` | `severity` | How matched rules combine: `severity` or `first` |
 | `GROQ_API_KEY` | none | Optional alternative provider |
 

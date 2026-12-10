@@ -61,10 +61,11 @@ HTTP (FastAPI/uvicorn, 1 worker)
   once; the first money-out event reaching the engine waits for the compile within its own deadline, else
   decides with the ruleset in force.
 
-### Decision combination (ambiguity in spec)
-Rules run in (priority, id) order; `stop` on a matching rule ends evaluation. Final decision = most severe among
-matched rules (DECLINE > HOLD > APPROVE), reasons = matched reasons in evaluation order (deduped, `NONE` dropped if
-others exist). Switchable via `NW_COMBINE=first`.
+### Decision combination (clarified by the organizers)
+Rules run in (priority, id) order; `stop` on a matching rule ends evaluation. Final decision = strictest among
+matched rules (DECLINE > HOLD > APPROVE). reason_codes = reasons of only those matched rules whose decision is the
+winning one, in evaluation order (deduped, `NONE` dropped if others exist). matched_rules lists every matched rule.
+Switchable via `NW_COMBINE=first`.
 
 ## 5. Risks & mitigations
 | Risk | Mitigation |

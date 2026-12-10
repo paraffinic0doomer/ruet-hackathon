@@ -29,9 +29,17 @@ from .validation import MONEY_IN, MONEY_OUT
 log = logging.getLogger("nw.session")
 
 ACK = {"decision": "ACK", "reason_codes": ["NONE"], "matched_rules": [], "actions": []}
-REQUEST_BUDGET_S = float(os.environ.get("NW_REQUEST_BUDGET", "7.0"))   # grader timeout is 8 s
-START_WAIT_S = float(os.environ.get("NW_START_WAIT", "6.0"))
+# Grader timeout is 8 s, measured on its side: leave room for a fresh TCP + TLS handshake and the
+# round trip from Bangladesh (~0.3 s each way to a US server).
+REQUEST_BUDGET_S = float(os.environ.get("NW_REQUEST_BUDGET", "6.5"))
+START_WAIT_S = float(os.environ.get("NW_START_WAIT", "5.5"))
 SESSION_TTL_S = float(os.environ.get("NW_SESSION_TTL", "1800"))       # forget a night 30 min after its end
+IDLE_TTL_S = float(os.environ.get("NW_IDLE_TTL", "21600"))            # or 6 h after its last event, if no SESSION_END
+# Extra wait on top of gap_timeout_ms before giving a missing seq up. A wave's events are sent within 100 ms,
+# and a late copy of a dropped event arrives at least 4 s after its slot was given up (Problem Statement §6),
+# so 2 s of tolerance cannot mistake a late copy for an on-time event, yet it absorbs a request that the
+# network delayed (a lost TCP SYN alone costs about 1 s).
+GAP_SLACK_S = float(os.environ.get("NW_GAP_SLACK", "2.0"))
 
 
 def ack() -> dict:
@@ -73,7 +81,7 @@ class Session:
     def __init__(self, sid: str, cfg: dict):
         self.sid = sid
         self.config = cfg
-        self.gap_s = max(0, cfg.get("gap_timeout_ms", 1500)) / 1000.0
+        self.gap_s = max(0, cfg.get("gap_timeout_ms", 1500)) / 1000.0 + GAP_SLACK_S
         self.hold_cap = cfg.get("hold_capacity_per_hour", 0)
         self.accounts: dict[str, int] = {a["account_id"]: a["balance"] for a in cfg.get("accounts", [])}
         self.frozen: set[str] = set()
@@ -93,10 +101,12 @@ class Session:
         self.timer: asyncio.TimerHandle | None = None
         self.pumping = False
         self.ended = False
+        self.last_seen = time.monotonic()
 
     # ------------------------------------------------------------ intake
     async def submit(self, ev: dict) -> tuple[int, dict]:
         seq = ev["seq"]
+        self.last_seen = time.monotonic()
         pk = payload_key(ev)
         if seq in self.responses:
             if self.pkeys.get(seq) != pk:
@@ -357,6 +367,9 @@ class Store:
         """Forget nights that ended long ago (bounded memory over a 48 h evaluation)."""
         now = time.monotonic()
         for sid, s in list(self.sessions.items()):
+            if not s.pending and now - s.last_seen > IDLE_TTL_S:   # SESSION_END never came
+                del self.sessions[sid]
+                continue
             if s.ended and not s.pending:
                 if not hasattr(s, "_ended_at"):
                     s._ended_at = now

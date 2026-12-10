@@ -142,7 +142,8 @@ def validate_structure(ev) -> None:
         raise Invalid("INVALID_FIELD")
     if not is_int(ev["seq"]) or ev["seq"] < 1:
         raise Invalid("INVALID_FIELD")
-    if parse_ts(ev["ts"]) is None or parse_ts(ev["received_at"]) is None:
+    ts, received = parse_ts(ev["ts"]), parse_ts(ev["received_at"])
+    if ts is None or received is None or received < ts:   # received_at is never earlier than ts (§7.2)
         raise Invalid("INVALID_FIELD")
     spec = TYPE_FIELDS[ev["type"]]
     _check_obj(ev, spec)
