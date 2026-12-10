@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: night-watch
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: NW_PROVIDER
+        value: groq
+      - key: NW_GROQ_EFFORT
+        value: low
