@@ -90,6 +90,10 @@ The tolerance is safe because the spec promises that the events of one wave are 
 and that a late copy of a dropped event arrives at least 4 seconds after its slot was given up. So the extra wait
 never lets a real late copy in, but it does save an on-time event whose request the network delayed.
 
+A request can still be lost or held up for several seconds on the internet path before it reaches the server (for
+example a dropped connection packet that the client resends). That happens outside the service: in our tests the
+same bursts sent from next to the server were always processed in order, with no event given up.
+
 ```mermaid
 sequenceDiagram
     participant G as Grader
