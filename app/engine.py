@@ -87,9 +87,15 @@ def facts_read(cond, out: list):
 
 
 def run_rules(ruleset, get):
-    """ruleset: CompiledRuleset or None. Returns (decision, reasons, matched_ids, freeze)."""
+    """Evaluate enabled rules in (priority, id) order; a matching stop rule ends evaluation.
+
+    Combination (the spec defines no first-match-wins): the final decision is the most severe of
+    the matched rules (DECLINE > HOLD > APPROVE); reason_codes are the matched rules' reasons in
+    evaluation order, de-duplicated, NONE dropped when a fraud family is present; freeze when the
+    final decision is DECLINE and any matched DECLINE rule freezes (Problem Statement §10.2 step 6).
+    Returns (decision, reasons, matched_ids, freeze)."""
     if ruleset is None:
-        return None
+        return "APPROVE", ["NONE"], [], False
     matched = []
     for r in ruleset.rules:
         if not r["enabled"]:

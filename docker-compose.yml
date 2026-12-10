@@ -1,0 +1,35 @@
+# Night Watch on a VPS: the app + Caddy (automatic HTTPS via Let's Encrypt).
+#   DOMAIN=1-2-3-4.sslip.io docker compose up -d --build
+services:
+  app:
+    build: .
+    env_file: .env                 # ANTHROPIC_API_KEY etc. (never committed)
+    environment:
+      - PORT=8000
+    volumes:
+      - ./data:/srv/data           # keeps the rule-compile cache across restarts
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "5" }
+
+  caddy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN:?set DOMAIN, e.g. 1-2-3-4.sslip.io}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -14,6 +14,7 @@ if "--no-cache" in sys.argv and os.path.exists(os.environ["NW_CACHE"]):
     os.remove(os.environ["NW_CACHE"])
 
 from app.compiler import _llm_once, canonical  # noqa: E402
+from app.features import KNOWN_KEYWORDS  # noqa: E402
 
 F = lambda f, o, v=None: {"fact": f, "op": o, "value": v}  # noqa: E731
 
@@ -67,6 +68,32 @@ CASES = [
      "cash-out was made somewhere other than the customer's home city.",
      {"when": {"all": [F("f.agents_90m", "gte", 3), F("txn.geo_is_home", "eq", False)]},
       "decision": "DECLINE", "reason": "MULE_ACTIVITY", "freeze": True, "stop": True}),
+    # ---- traps: a near-miss keyword must NOT be substituted (wrong key / window / inclusion)
+    ("If the same account made 2 or more MFS cash-outs in the 60 minutes before this one, hold it as mule activity "
+     "and keep checking the rest.",
+     {"when": F("undefined.x", "gte", 2), "decision": "HOLD", "reason": "MULE_ACTIVITY", "freeze": False, "stop": False}),
+    ("If the customer has failed to log in 3 or more times in the 15 minutes before this event, decline it as an "
+     "account takeover, freeze the account, and don't check any further rules.",
+     {"when": F("undefined.x", "gte", 3), "decision": "DECLINE", "reason": "ACCOUNT_TAKEOVER", "freeze": True,
+      "stop": True}),
+    ("Hold it for the analysts as mule activity when 4 or more different sending accounts made transfers to this "
+     "payee account in the 60 minutes before this event, this one included. Keep checking the rest.",
+     {"when": F("f.senders_to_cp_60m", "gte", 4), "decision": "HOLD", "reason": "MULE_ACTIVITY", "freeze": False,
+      "stop": False}),
+    ("If the amount equals the string \"7000\", approve it with no fraud reason and keep checking the rest.",
+     {"when": F("event.amount", "eq", "7000"), "decision": "APPROVE", "reason": "NONE", "freeze": False, "stop": False}),
+    ("Decline it as card testing and don't check any further rules when any one of these holds: the same card made 5 "
+     "or more card payments of 100 Taka or less in the 10 minutes before this one; or it is an online card payment "
+     "and it is not the case that the merchant's category is one of these: \"GROCERY\", \"PHARMACY\".",
+     {"when": {"any": [F("f.small_card_10m", "gte", 5),
+                       {"all": [F("event.type", "eq", "CARD_TXN"), F("event.entry_mode", "eq", "ONLINE"),
+                                {"not": F("event.merchant.category", "in", ["GROCERY", "PHARMACY"])}]}]},
+      "decision": "DECLINE", "reason": "CARD_TESTING", "freeze": False, "stop": True}),
+    ("If the largest card payment on the same card in the 120 minutes before this one, this one included, is more "
+     "than 20000 Taka and the device's failed logins in the 30 minutes before this one are 1 or more, hold it as card "
+     "testing and keep checking the rest.",
+     {"when": {"all": [F("f.card_max_120m", "gt", 20000), F("f.dev_fail_30m", "gte", 1)]},
+      "decision": "HOLD", "reason": "CARD_TESTING", "freeze": False, "stop": False}),
 ]
 
 
@@ -78,8 +105,12 @@ def canon_when(c):
             return {k: sorted((canon_when(x) for x in c[k]), key=lambda x: json.dumps(x, sort_keys=True))}
         if "not" in c:
             return {"not": canon_when(c["not"])}
+        fact = c.get("fact")
+        if fact is not None and fact not in KNOWN_KEYWORDS:
+            fact = "<undefined>"  # any name the table lacks evaluates as missing: all equivalent
         if c.get("op") == "is_missing":
-            return {"fact": c["fact"], "op": "is_missing"}
+            return {"fact": fact, "op": "is_missing"}
+        return dict(c, fact=fact)
     return c
 
 

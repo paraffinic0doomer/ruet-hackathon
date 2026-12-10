@@ -5,9 +5,16 @@ services:
     plan: free
     healthCheckPath: /health
     envVars:
+      # Set ONE provider key in the Render dashboard (sync: false = not stored in git).
+      - key: ANTHROPIC_API_KEY
+        sync: false
       - key: GROQ_API_KEY
         sync: false
-      - key: NW_PROVIDER
-        value: groq
-      - key: NW_GROQ_EFFORT
+      - key: NW_MODEL
+        value: claude-opus-5-5
+      - key: NW_EFFORT
         value: low
+      - key: NW_VOTES
+        value: "1"
+      - key: NW_HEDGE_MODEL
+        value: claude-haiku-5-5

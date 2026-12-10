@@ -1,0 +1,9 @@
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:8000 {
+		# the app answers every request within 8 s by design; give headroom, never buffer
+		transport http {
+			response_header_timeout 30s
+		}
+	}
+}

@@ -5,3 +5,4 @@ __pycache__/
 tests/_test_cache.json
 data/*.tmp
 tests/_eval_cache.json
+problem/

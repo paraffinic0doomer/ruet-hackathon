@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="220" viewBox="0 0 1280 220">
+  <rect width="1280" height="220" rx="14" fill="#120a26"/>
+  <rect x="0" y="0" width="1280" height="4" fill="#e83e8c"/>
+  <text x="40" y="44" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="15" font-weight="600"
+        letter-spacing="4" fill="#ff9fcf">MEASURED ON THE LIVE DEPLOYMENT</text>
+
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <g transform="translate(40,70)">
+      <rect width="280" height="118" rx="10" fill="#1d1238" stroke="#3a2463"/>
+      <text x="22" y="60" font-size="46" font-weight="800" fill="#ffffff">18 / 18</text>
+      <text x="22" y="92" font-size="15" fill="#c9b8ea">English rules translated exactly</text>
+    </g>
+    <g transform="translate(340,70)">
+      <rect width="280" height="118" rx="10" fill="#1d1238" stroke="#3a2463"/>
+      <text x="22" y="60" font-size="46" font-weight="800" fill="#ffffff">7 / 7</text>
+      <text x="22" y="92" font-size="15" fill="#c9b8ea">Night 0 responses match</text>
+    </g>
+    <g transform="translate(640,70)">
+      <rect width="280" height="118" rx="10" fill="#1d1238" stroke="#3a2463"/>
+      <text x="22" y="60" font-size="46" font-weight="800" fill="#ffffff">5.1 s</text>
+      <text x="22" y="92" font-size="15" fill="#c9b8ea">Worst reply, 6 nights at once</text>
+    </g>
+    <g transform="translate(940,70)">
+      <rect width="300" height="118" rx="10" fill="#1d1238" stroke="#3a2463"/>
+      <text x="22" y="60" font-size="46" font-weight="800" fill="#ffffff">21 + 13</text>
+      <text x="22" y="92" font-size="15" fill="#c9b8ea">Spec tests + live edge checks</text>
+    </g>
+  </g>
+</svg>

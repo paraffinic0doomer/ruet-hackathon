@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0f2a"/>
+      <stop offset="0.55" stop-color="#2a1250"/>
+      <stop offset="1" stop-color="#5b1a5e"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffcf6b"/>
+      <stop offset="0.6" stop-color="#ff7a59"/>
+      <stop offset="1" stop-color="#e83e8c"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ffd6ec"/>
+    </linearGradient>
+    <clipPath id="sunclip"><circle cx="985" cy="196" r="112"/></clipPath>
+  </defs>
+
+  <rect width="1280" height="360" fill="url(#sky)"/>
+
+  <g fill="#ffffff">
+    <circle cx="60" cy="40" r="1.4" opacity="0.8"/><circle cx="140" cy="90" r="1" opacity="0.6"/>
+    <circle cx="230" cy="30" r="1.2" opacity="0.7"/><circle cx="320" cy="70" r="0.9" opacity="0.5"/>
+    <circle cx="410" cy="25" r="1.3" opacity="0.8"/><circle cx="520" cy="60" r="1" opacity="0.6"/>
+    <circle cx="610" cy="20" r="1.1" opacity="0.7"/><circle cx="700" cy="80" r="0.8" opacity="0.5"/>
+    <circle cx="790" cy="35" r="1.3" opacity="0.8"/><circle cx="860" cy="95" r="1" opacity="0.5"/>
+    <circle cx="1120" cy="40" r="1.2" opacity="0.7"/><circle cx="1200" cy="85" r="1" opacity="0.6"/>
+    <circle cx="1250" cy="30" r="1.4" opacity="0.8"/><circle cx="1060" cy="70" r="0.9" opacity="0.5"/>
+    <circle cx="470" cy="110" r="0.9" opacity="0.4"/><circle cx="180" cy="140" r="0.8" opacity="0.4"/>
+  </g>
+
+  <g clip-path="url(#sunclip)">
+    <rect x="870" y="80" width="240" height="240" fill="url(#sun)"/>
+    <g fill="#2a1250">
+      <rect x="870" y="196" width="240" height="4"/>
+      <rect x="870" y="212" width="240" height="6"/>
+      <rect x="870" y="230" width="240" height="8"/>
+      <rect x="870" y="250" width="240" height="10"/>
+    </g>
+  </g>
+
+  <g fill="#160a2e">
+    <rect x="0" y="282" width="1280" height="78"/>
+    <rect x="610" y="236" width="44" height="124"/><rect x="660" y="206" width="54" height="154"/>
+    <rect x="720" y="250" width="36" height="110"/><rect x="762" y="196" width="48" height="164"/>
+    <rect x="816" y="232" width="40" height="128"/><rect x="862" y="262" width="60" height="98"/>
+    <rect x="928" y="214" width="46" height="146"/><rect x="980" y="244" width="58" height="116"/>
+    <rect x="1044" y="186" width="44" height="174"/><rect x="1094" y="228" width="52" height="132"/>
+    <rect x="1152" y="256" width="40" height="104"/><rect x="1198" y="210" width="48" height="150"/>
+    <rect x="1250" y="240" width="30" height="120"/>
+  </g>
+  <g fill="#ffd36b" opacity="0.85">
+    <rect x="672" y="222" width="6" height="8"/><rect x="690" y="244" width="6" height="8"/>
+    <rect x="774" y="214" width="6" height="8"/><rect x="792" y="260" width="6" height="8"/>
+    <rect x="940" y="232" width="6" height="8"/><rect x="956" y="270" width="6" height="8"/>
+    <rect x="1056" y="204" width="6" height="8"/><rect x="1070" y="250" width="6" height="8"/>
+    <rect x="1108" y="246" width="6" height="8"/><rect x="1210" y="228" width="6" height="8"/>
+    <rect x="1226" y="276" width="6" height="8"/><rect x="624" y="256" width="6" height="8"/>
+  </g>
+  <rect x="0" y="340" width="1280" height="4" fill="#e83e8c"/>
+
+  <text x="64" y="76" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18" font-weight="600"
+        letter-spacing="5" fill="#ff9fcf">BYTE CITY AI HACKATHON  /  MISSION 01</text>
+  <text x="60" y="168" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="92" font-weight="800"
+        font-style="italic" letter-spacing="2" fill="#e83e8c" opacity="0.9">NIGHT WATCH</text>
+  <text x="56" y="162" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="92" font-weight="800"
+        font-style="italic" letter-spacing="2" fill="url(#title)">NIGHT WATCH</text>
+  <text x="64" y="214" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" fill="#e9defa">
+    Real-time fraud rule engine for Byte City Bank</text>
+  <text x="64" y="252" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" fill="#b9a7d9">
+    Spoken-English rules in. Exact decisions out. Every event, in order, on time.</text>
+</svg>

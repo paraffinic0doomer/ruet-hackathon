@@ -89,7 +89,27 @@ BUILTIN_FACTS = {
     "counterparty.is_new", "counterparty.first_seen_days", "counterparty.confirmed_fraud",
     "counterparty.mins_since_beneficiary_add",
 }
-KNOWN_KEYWORDS = set(FEATURES) | BUILTIN_FACTS
+# Event-field keywords of the table (Rule Language §2). Anything else under event.* (ts, seq,
+# received_at, unknown extra fields, whole objects) is not defined by the table -> missing.
+EVENT_FIELDS = {
+    "event." + p for p in (
+        "type", "amount", "account_id", "customer.id", "customer.segment", "customer.age_band",
+        "customer.account_age_days", "customer.last_active_days", "customer.avg_monthly_out",
+        "customer.home_geo", "geo", "device_id", "rail", "memo", "counterparty.account_id",
+        "counterparty.bank", "counterparty.name", "counterparty.first_seen", "agent_id", "card_id",
+        "merchant.id", "merchant.category", "merchant.country", "entry_mode", "biller_category",
+        "source", "source_country", "success", "old_device_id", "new_device_id", "method",
+        "beneficiary.account_id", "beneficiary.bank", "beneficiary.name", "ref_seq", "verdict",
+    )
+}
+KNOWN_KEYWORDS = set(FEATURES) | BUILTIN_FACTS | EVENT_FIELDS
+
+
+def window_of(name: str):
+    """Window minutes encoded in a feature keyword (f.out_count_10m -> 10), else None."""
+    import re
+    m = re.search(r"_(\d+)m(?:_inc)?$", name)
+    return int(m.group(1)) if m else None
 
 
 def _typed(v):
@@ -207,8 +227,10 @@ def compute_builtin(name: str, cur: HistItem, history: list[HistItem], ctx) -> o
 def lookup_fact(name: str, cur: HistItem, history: list[HistItem], ctx, cache: dict):
     if name in cache:
         return cache[name]
-    if name.startswith("event."):
+    if name in EVENT_FIELDS:
         v = get_path(cur.ev, name[len("event."):])
+        if isinstance(v, (dict, list)):
+            v = MISSING
     elif name in FEATURES:
         v = compute_feature(name, cur, history)
     elif name in BUILTIN_FACTS:

@@ -48,15 +48,18 @@ HTTP (FastAPI/uvicorn, 1 worker)
 * Gap timer fires `gap_timeout_ms` after the **oldest** waiting event arrived; then every missing seq below the
   lowest buffered seq is given up (recorded as skipped) and processing continues. Late copies → `409 STALE_SEQ`.
 * Invalid (400) events never enter the buffer, so they never take a seq's turn. A 422 does take its turn.
-* `RULES_UPDATE` compilation starts on **arrival**, not on its turn, hiding LLM latency.
+* `SESSION_START` / `RULES_UPDATE` compilation starts on **arrival**, not on its turn, hiding LLM latency.
 
 ### Rule compilation
-* Prompt = conventions summary + two worked examples (from the spec) + the full Rule Language text including the
-  keyword table (prompt-cached).
-* Output validated (`ops`, structure, enums). Invalid → retry. `NW_VOTES>1` → parallel samples, majority vote on
-  canonical JSON.
-* Cache by exact text (memory + `data/compile_cache.json`), in-flight de-duplication across concurrent nights.
-* Unknown keywords are kept as-is; the evaluator treats them as missing and echoes `null` in `facts`.
+* Prompt = the desk's conventions + the full keyword table (key, window, current-event inclusion of every feature)
+  + worked examples; byte-stable so the provider caches it.
+* Per rule text: cache → `NW_VOTES` parallel samples → normalise → outcome read from the text's fixed words →
+  `verify.check` (numbers, quoted values, windows, outcome) → majority among consistent samples; one more round
+  if none is consistent; then best effort. Anthropic: one call per rule in parallel; Groq: one batched call.
+* Partial success: a rule that cannot be compiled is dropped alone. Unknown keywords evaluate as missing.
+* Never a 422 in practice: compile starts on arrival; SESSION_START waits ≤ 6 s then ACKs; RULES_UPDATE ACKs at
+  once; the first money-out event reaching the engine waits for the compile within its own deadline, else
+  decides with the ruleset in force.
 
 ### Decision combination (ambiguity in spec)
 Rules run in (priority, id) order; `stop` on a matching rule ends evaluation. Final decision = most severe among
