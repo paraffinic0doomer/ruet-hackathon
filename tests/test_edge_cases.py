@@ -522,3 +522,14 @@ def test_field_of_another_type_is_ignored(client):
         st, b = await post(client, transfer(s, 3, 2, 500))          # a TRANSFER does carry geo (Dhaka, not home)
         assert (b["decision"], b["matched_rules"], b["facts"]) == ("DECLINE", ["R-0"], {"txn.geo_is_home": False})
     run(go())
+
+
+def test_checker_age_band_digits_and_condition_freeze():
+    t = "If the customer is aged 18-25, then hold it for the analysts with no fraud reason, and keep checking the rest."
+    r = {"when": {"fact": "event.customer.age_band", "op": "eq", "value": "18-25"}, "decision": "HOLD",
+         "reason": "NONE", "freeze": False, "stop": False}
+    assert check(t, r) == []
+    t = ("Decline it as mule activity and keep checking the rest when the account had a freeze placed on it in the "
+         "60 minutes before this one.")
+    assert "freeze" not in text_outcome(t)               # a condition, not the outcome: the translation decides
+    assert text_outcome("If the amount is 5 Taka or more, decline it as card testing and freeze the account.")["freeze"]

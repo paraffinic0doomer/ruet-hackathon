@@ -60,7 +60,12 @@ def text_outcome(text: str) -> dict:
     reasons = {v for k, v in REASON_PHRASES.items() if k in t}
     if len(reasons) == 1:
         out["reason"] = reasons.pop()
-    out["freeze"] = bool(re.search(r"\bfreeze\b", t))
+    # the only way the desk says freeze is "and freeze the account" (Rule Language: "Otherwise nothing is said");
+    # any other "freeze" is part of a condition, so the translation decides
+    if re.search(r"\bfreeze the account\b", t):
+        out["freeze"] = True
+    elif not re.search(r"\bfreez", t):
+        out["freeze"] = False
     keep = "keep checking" in t
     stop = bool(re.search(r"(don't|do not|never) check any (further|more|other) rules?|no further rules", t))
     if keep != stop:
@@ -129,7 +134,8 @@ def check(text: str, rule: dict) -> list[str]:
             problems.append(f"string {s!r} not in text")
 
     # every number of the text is accounted for, and no number is invented
-    nums_in_strs = {int(d) for s in strs for d in _DIGITS.findall(s)}
+    # digits inside a string value; "18-25" holds 18 and 25 (not -25)
+    nums_in_strs = {abs(int(d)) for s in strs for d in _DIGITS.findall(s)} | {int(d) for s in strs for d in _DIGITS.findall(s)}
     for n in text_nums:
         if n not in ints and n not in windows and n not in nums_in_strs:
             problems.append(f"number {n} of the text not used")
